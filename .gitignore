@@ -1,0 +1,26 @@
+# 本地 Android SDK 路径（每台机器不同）
+local.properties
+
+# 签名密钥（切勿提交）
+*.keystore
+*.jks
+release/
+signing.properties
+
+# 编译输出
+build/
+app/build/
+.gradle/
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 预编译的 cloudflared 引擎二进制（体积大，需自行编译，见 README）
+app/src/main/jniLibs/**/*.so
+
+# 系统/编辑器
+.DS_Store
+*.swp
+*.log

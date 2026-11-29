@@ -1,0 +1,148 @@
+// cloudflared_bridge.go.example
+//
+// 这是 JNI 桥接层的 Go 源码模板。把它改名为 cloudflared_bridge.go，
+// 放到本目录（app/src/main/jni/），用 README 中的命令编译成 libcloudflared.so。
+//
+// 它把 app/src/main/java/com/tunnel/cloudflared/CloudflaredNative.java 里声明的
+// native 方法用 c-shared 方式实现，使 cloudflared 引擎运行在 App 进程内，
+// 通过 dlopen 加载 .so，绕过 Android filesDir 的 noexec 限制。
+//
+// 依赖：github.com/cloudflare/cloudflared。请按 README 用 go mod 初始化后编译。
+
+package main
+
+/*
+#include <stdlib.h>
+#include <string.h>
+*/
+import "C"
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"sync"
+
+	"github.com/cloudflare/cloudflared/cmd/cloudflared/cliutil"
+)
+
+var (
+	mu      sync.Mutex
+	running bool
+	logPath string
+	logFile *os.File
+)
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_version
+func Java_com_tunnel_cloudflared_CloudflaredNative_version(_ *C.JNIEnv, _ C.jclass) *C.char {
+	return C.CString("cloudflared-android (go build)")
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_init
+func Java_com_tunnel_cloudflared_CloudflaredNative_init(_ *C.JNIEnv, _ C.jclass) C.int {
+	// 这里可放一次性初始化逻辑（如 Go DNS resolver 配置）。
+	return 0
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_setLogFile
+func Java_com_tunnel_cloudflared_CloudflaredNative_setLogFile(_ *C.JNIEnv, _ C.jclass, path *C.char) C.int {
+	mu.Lock()
+	defer mu.Unlock()
+	logPath = C.GoString(path)
+	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		return -1
+	}
+	logFile = f
+	return 0
+}
+
+func writeLog(line string) {
+	mu.Lock()
+	defer mu.Unlock()
+	if logFile != nil {
+		logFile.WriteString(line + "\n")
+		logFile.Sync()
+	}
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_run
+func Java_com_tunnel_cloudflared_CloudflaredNative_run(_ *C.JNIEnv, _ C.jclass, args *C.char) C.int {
+	argv := strings.Fields(C.GoString(args))
+	go func() {
+		running = true
+		writeLog("engine start: " + strings.Join(argv, " "))
+		// 调用 cloudflared 的入口。不同版本 API 有差异，请按你锁定的版本调整：
+		// cliutil.Run(argv) 或 cloudflared.Main(argv)
+		_ = cliutil.Run
+		if err := runCloudflared(argv); err != nil {
+			writeLog("engine error: " + err.Error())
+		}
+		running = false
+		writeLog("engine stopped")
+	}()
+	return 0
+}
+
+// runCloudflared 是对 cloudflared 实际入口的封装，请按锁定的上游版本实现。
+func runCloudflared(argv []string) error {
+	b, _ := json.Marshal(argv)
+	writeLog("argv=" + string(b))
+	// TODO: 调用上游 cloudflared 的实际 main/run 函数。
+	return nil
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_startQuick
+func Java_com_tunnel_cloudflared_CloudflaredNative_startQuick(_ *C.JNIEnv, _ C.jclass, port C.int) C.int {
+	args := "tunnel --no-autoupdate --url tcp://127.0.0.1:" + itoa(int(port))
+	return Java_com_tunnel_cloudflared_CloudflaredNative_run(nil, 0, C.CString(args))
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_startToken
+func Java_com_tunnel_cloudflared_CloudflaredNative_startToken(_ *C.JNIEnv, _ C.jclass, token *C.char) C.int {
+	args := "tunnel --no-autoupdate run --token " + C.GoString(token)
+	return Java_com_tunnel_cloudflared_CloudflaredNative_run(nil, 0, C.CString(args))
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_stop
+func Java_com_tunnel_cloudflared_CloudflaredNative_stop(_ *C.JNIEnv, _ C.jclass) C.int {
+	mu.Lock()
+	running = false
+	mu.Unlock()
+	writeLog("engine stop requested")
+	return 0
+}
+
+//export Java_com_tunnel_cloudflared_CloudflaredNative_isRunning
+func Java_com_tunnel_cloudflared_CloudflaredNative_isRunning(_ *C.JNIEnv, _ C.jclass) C.int {
+	mu.Lock()
+	defer mu.Unlock()
+	if running {
+		return 1
+	}
+	return 0
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	var b [20]byte
+	i := len(b)
+	for n > 0 {
+		i--
+		b[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		b[i] = '-'
+	}
+	return string(b[i:])
+}
+
+func main() {}
