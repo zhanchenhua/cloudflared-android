@@ -13,8 +13,13 @@
 |---|---|---|
 | `CloudflaredTunnel-v2.6.4.apk` | 已签名发行版，安装即用 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/CloudflaredTunnel-v2.6.4.apk) |
 | `CloudflaredTunnel-source-2.6.4.zip` | 完整源码打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/CloudflaredTunnel-source-2.6.4.zip) |
+| `cloudflared-linux-amd64` | 云服务器版（Linux amd64，已压缩，9.7MB），用于 `cloudflared access tcp` | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/cloudflared-linux-amd64) |
+| `libcloudflared-arm64-v8a.so` | Go 引擎（arm64-v8a），放入 `app/src/main/jniLibs/arm64-v8a/` 可直接打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-arm64-v8a.so) |
+| `libcloudflared-armeabi-v7a.so` | Go 引擎（armeabi-v7a），放入 `app/src/main/jniLibs/armeabi-v7a/` 可直接打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-armeabi-v7a.so) |
 
 APK SHA-256：`adef30fd506f2f8f5125c6052a2e044e451cf871174fea763fc116a81ff59f1f`
+
+> 提示：如果不想自行编译 Go 引擎，直接下载上面两个 `.so` 按注释里的路径放进 `jniLibs`，即可跳过「编译指南 · 第 1 步」直接构建 APK。
 
 ---
 
