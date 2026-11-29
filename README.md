@@ -5,16 +5,15 @@
 > 作者抖音：ftop学长
 > 基于 cloudflared 开源项目二次开发。当前版本 v2.6.4（versionCode 21）。
 
-## 核心价值与应用场景
+## 核心价值
 
-本项目解决的核心问题是：**让一台处于 NAT / 防火墙之后的 Android 真机，无需公网 IP、无需自建中转服务器，即可被云端安全访问**。借助 Cloudflare 全球边缘网络与加密隧道，把设备的 **ADB（Android Debug Bridge）通道**安全地暴露到公网，从而支撑以下场景：
+让 NAT/防火墙后的 Android 真机**无需公网 IP、无需自建服务器**，即可通过 Cloudflare 加密隧道把 **ADB 通道**安全暴露到公网：
 
-- **AI 驱动的远程真机调试**：APP 复制出的连接指令内含隧道域名与一键连接命令，云端 AI Agent 粘贴即可执行 `adb connect`，进而对真机下发 shell 命令、安装/卸载应用、抓取 `logcat`、截图录屏、模拟交互——把"AI 操控真机"从概念变成可复制粘贴的一条命令。
-- **云端逆向与动态分析**：在不物理接触设备的前提下，从云端对目标应用进行动态调试、运行时行为观测、进程与文件系统检视；配合抓包工具可进一步做网络流量分析。适合移动端安全研究与自动化审计流程。
-- **远程设备运维与自动化测试**：设备农场、CI/CD 流水线中，远端任务可直连真机执行 UI 自动化、兼容性测试与批量操作，无需设备处于同一局域网。
-- **通用内网穿透**：除 ADB 外，也可把任意本机 TCP 端口映射为 `https://xxx.trycloudflare.com`，作为轻量、零配置的临时内网穿透工具。
+- **AI 远程调试真机**：复制指令粘贴给云端 AI，即可 `adb connect` 操控真机、执行 shell、抓日志。
+- **云端逆向分析**：远程对应用做动态调试与行为观测，配合抓包做流量分析。
+- **通用内网穿透**：任意本机 TCP 端口一键映射为 `https://xxx.trycloudflare.com`。
 
-**安全性设计**：Quick Tunnel 模式无需注册 Cloudflare 账号、不暴露设备真实 IP；流量全程经由 Cloudflare TLS 加密隧道传输；ADB 仍保留原生 RSA 授权握手——首次连接需在设备屏幕点击「允许 USB 调试」，未授权设备无法通过 `adb devices` 认证。
+Quick Tunnel 免账号、不暴露真实 IP；TLS 加密传输；ADB 保留 RSA 授权（首次需在设备点「允许 USB 调试」）。
 
 ## 下载发行版（已编译，直接安装）
 
@@ -198,3 +197,11 @@ RELEASE_KEY_PASSWORD=你的密码
 
 本项目采用 **MIT License**，详见 [LICENSE](LICENSE)。
 cloudflared 上游项目版权归 Cloudflare 所有，遵循其自身许可证。
+
+---
+
+## 支持作者
+
+如果本项目帮助到了你，可以请我喝一杯咖啡 ☕
+
+![赞赏码](https://gitee.com/ftop/cloudflared-android/raw/master/sponsor-qr.jpg)
