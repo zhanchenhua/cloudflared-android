@@ -80,7 +80,7 @@ cloudflared-android/
 │       │   └── SplashActivity.java    # 启动页
 │       ├── jni/
 │       │   └── cloudflared_bridge.go.example  # JNI 桥接 Go 源码模板
-│       ├── jniLibs/                   # 编译产物 .so（本仓库不含，需自行编译）
+│       ├── jniLibs/                   # .so 引擎目录（源码树不含二进制；预编译版见 Release 附件）
 │       └── res/                       # 布局/资源
 ├── build.gradle                      # 根构建配置（AGP 8.13.0）
 ├── settings.gradle                   # 仓库镜像配置（国内可用）
@@ -100,7 +100,7 @@ cloudflared-android/
 
 ### 第 1 步：编译 cloudflared 引擎（生成 .so）
 
-本仓库**不包含**预编译的 `.so`（体积约 77MB）。请按以下步骤自行编译：
+Git **仓库源码树**不包含预编译的 `.so`（体积约 77MB，不适合纳入版本控制），但**Release 附件已提供编译好的 arm64-v8a / armeabi-v7a 两个 `.so`**（见文首下载表格）。下载后放进对应 `jniLibs/<ABI>/` 目录即可直接打包，跳过本步骤。只有当你想从零自行编译引擎时，才需要按以下步骤操作：
 
 ```bash
 # 1. 准备 Go 模块
