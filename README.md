@@ -5,6 +5,17 @@
 > 作者抖音：ftop学长
 > 基于 cloudflared 开源项目二次开发。当前版本 v2.6.4（versionCode 21）。
 
+## 下载发行版（已编译，直接安装）
+
+不想自己编译？直接下载签名 APK 安装即可：
+
+| 文件 | 说明 | 下载 |
+|---|---|---|
+| `CloudflaredTunnel-v2.6.4.apk` | 已签名发行版，安装即用 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/CloudflaredTunnel-v2.6.4.apk) |
+| `CloudflaredTunnel-source-2.6.4.zip` | 完整源码打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/CloudflaredTunnel-source-2.6.4.zip) |
+
+APK SHA-256：`adef30fd506f2f8f5125c6052a2e044e451cf871174fea763fc116a81ff59f1f`
+
 ---
 
 ## 功能特性
