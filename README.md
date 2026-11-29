@@ -17,9 +17,22 @@
 | `libcloudflared-arm64-v8a.so` | Go 引擎（arm64-v8a），放入 `app/src/main/jniLibs/arm64-v8a/` 可直接打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-arm64-v8a.so) |
 | `libcloudflared-armeabi-v7a.so` | Go 引擎（armeabi-v7a），放入 `app/src/main/jniLibs/armeabi-v7a/` 可直接打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-armeabi-v7a.so) |
 
-APK SHA-256：`adef30fd506f2f8f5125c6052a2e044e451cf871174fea763fc116a81ff59f1f`
+APK SHA-256：`c0a7761ef7254f43afda10a9862a61e3c87e28f8e00abc0dae461d9de419517b`
 
 > 提示：如果不想自行编译 Go 引擎，直接下载上面两个 `.so` 按注释里的路径放进 `jniLibs`，即可跳过「编译指南 · 第 1 步」直接构建 APK。
+
+### 运行截图
+
+| 启动页 | 主界面 |
+|---|---|
+| ![启动页](https://gitee.com/ftop/cloudflared-android/raw/master/screenshots/01-splash.jpg) | ![主界面](https://gitee.com/ftop/cloudflared-android/raw/master/screenshots/03-main.jpg) |
+
+<details>
+<summary>帮助与关于</summary>
+
+![帮助与关于](https://gitee.com/ftop/cloudflared-android/raw/master/screenshots/02-help.jpg)
+
+</details>
 
 ---
 
@@ -150,8 +163,8 @@ RELEASE_KEY_PASSWORD=你的密码
 3. App 复制的内容包含隧道地址和一段给 AI 的 ADB 连接指令。
 4. 在云端电脑依次执行：
    ```bash
-   # 下载 cloudflared（可替换为你自己的直链，见 strings.xml 的 tool_download_cmd）
-   curl -fL -o /usr/local/bin/cloudflared "<你的工具直链>" && chmod +x /usr/local/bin/cloudflared
+   # 从码云 Release 下载 cloudflared（默认已配置，见 strings.xml 的 tool_download_cmd）
+   curl -fL -o /usr/local/bin/cloudflared "https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/cloudflared-linux-amd64" && chmod +x /usr/local/bin/cloudflared
    # 建立隧道
    cloudflared access tcp --hostname <你的隧道域名> --url localhost:5555
    # 另一个终端

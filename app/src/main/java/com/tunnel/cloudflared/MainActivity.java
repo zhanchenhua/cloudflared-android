@@ -184,9 +184,10 @@ public class MainActivity extends Activity {
                 + "快速隧道：把本机端口通过 Cloudflare 暴露到公网，无需账号。\n\n"
                 + "Token 隧道：使用 Zero Trust 控制台的具名隧道。\n\n"
                 + "Root 模式：需设备已 root（Magisk/KernelSU）。开启后点「启动隧道」即自动 su 开启 adb over TCP 5555 并建立 TCP 隧道；点「停止隧道」会联动关闭 ADB TCP。\n\n"
-                + "云端连接 ADB：本隧道以 TCP 方式转发，云端设备无法直接用 adb 连接。请先在云端设备安装 cloudflared 客户端，执行：\n"
+                + "云端连接 ADB：从码云（Gitee）下载 Linux 工具后依次执行：\n"
+                + "curl -fL -o /usr/local/bin/cloudflared \"https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/cloudflared-linux-amd64\" && chmod +x /usr/local/bin/cloudflared\n"
                 + "cloudflared access tcp --hostname 隧道地址 --url localhost:5555\n"
-                + "再执行 adb connect localhost:5555 即可连接本机 ADB。\n\n"
+                + "adb connect localhost:5555（未装 adb：apt-get install -y adb）\n\n"
                 + "作者抖音：ftop学长\n"
                 + "基于 cloudflared 开源项目";
         new AlertDialog.Builder(this)
