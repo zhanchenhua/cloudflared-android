@@ -21,7 +21,7 @@ Quick Tunnel 免账号、不暴露真实 IP；TLS 加密传输；ADB 保留 RSA 
 
 | 文件 | 说明 | 下载 |
 |---|---|---|
-| `CloudflaredTunnel-v2.6.4.apk` | 已签名发行版，安装即用 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/CloudflaredTunnel-v2.6.4.apk) |
+| `CloudflaredTunnel` | 已签名发行版，安装即用 | [点此下载](https://github.com/zhanchenhua/cloudflared-android/releases) |
 | `CloudflaredTunnel-source-2.6.4.zip` | 完整源码打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/CloudflaredTunnel-source-2.6.4.zip) |
 | `cloudflared-linux-amd64` | 云服务器版（Linux amd64，已压缩，9.7MB），用于 `cloudflared access tcp` | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/cloudflared-linux-amd64) |
 | `libcloudflared-arm64-v8a.so` | Go 引擎（arm64-v8a），放入 `app/src/main/jniLibs/arm64-v8a/` 可直接打包 | [点此下载](https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-arm64-v8a.so) |
