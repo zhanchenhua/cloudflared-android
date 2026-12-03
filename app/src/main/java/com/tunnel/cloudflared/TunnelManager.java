@@ -24,6 +24,9 @@ import java.util.regex.Pattern;
 public final class TunnelManager {
 
     private static final String TAG = "TunnelManager";
+    /** API Key 认证开关与密钥，存于 tunnel_config，与 MainActivity 共用。 */
+    public static final String PREF_API_KEY_ENABLED = "apiKeyEnabled";
+    public static final String PREF_API_KEY = "apiKey";
     private static final Pattern QUICK_URL = Pattern.compile(
             "https://([a-z0-9]+-[a-z0-9-]+)\\.trycloudflare\\.com");
     private static Context ctx;
@@ -42,6 +45,11 @@ public final class TunnelManager {
     // 自动重启退避
     private static long lastRestartTs = 0;
     private static int restartCount = 0;
+
+    // 当前运行的鉴权代理（仅 HTTP 快速隧道可启用）；隧道指向它的端口
+    private static volatile ApiKeyProxy proxy = null;
+    // 代理后面真实的上游端口，看门狗重启时需要重新绑定
+    private static volatile int lastUpstreamPort = 0;
 
     private TunnelManager() {
     }
@@ -69,6 +77,12 @@ public final class TunnelManager {
         return running;
     }
 
+    /** 鉴权代理当前监听的端口；未启用时为 0。 */
+    public static int getProxyPort() {
+        ApiKeyProxy current = proxy;
+        return current == null ? 0 : current.getPort();
+    }
+
     public static String getUrl() {
         return tunnelUrl;
     }
@@ -76,18 +90,77 @@ public final class TunnelManager {
     /** 快速隧道：支持 http / tcp 协议。 */
     public static void startQuick(int port, String protocol) {
         String proto = (protocol == null || protocol.isEmpty()) ? "http" : protocol;
+        stopProxy();
+        lastUpstreamPort = port;
+        int targetPort = port;
+        if (!"tcp".equalsIgnoreCase(proto)) {
+            // API Key 认证只能夹在 HTTP 层，TCP 端口没有可校验证书的请求头。
+            targetPort = startProxyIfEnabled(port);
+        }
         String url;
         String args;
         if ("tcp".equalsIgnoreCase(proto)) {
-            url = "tcp://127.0.0.1:" + port;
+            url = "tcp://127.0.0.1:" + targetPort;
             args = "tunnel --no-autoupdate --url " + url;
         } else {
-            url = "http://127.0.0.1:" + port;
+            url = "http://127.0.0.1:" + targetPort;
             args = "tunnel --no-autoupdate --url " + url + " --protocol http2";
         }
         log("========== 启动快速隧道 (" + proto.toUpperCase() + " " + port + ") ==========");
         log("转发地址: " + url);
         doStart(args);
+    }
+
+    /**
+     * 按用户配置启动鉴权代理，返回隧道实际应指向的端口。
+     * 未启用或启动失败时退回原端口，保证隧道本身仍可用。
+     */
+    private static int startProxyIfEnabled(int upstreamPort) {
+        if (!isApiKeyEnabled()) {
+            return upstreamPort;
+        }
+        String key = getApiKey();
+        if (key.isEmpty()) {
+            log("已开启 API Key 认证，但密钥为空，本次按无认证启动");
+            return upstreamPort;
+        }
+        try {
+            ApiKeyProxy started = ApiKeyProxy.start(upstreamPort, key);
+            proxy = started;
+            log("API Key 认证已启用，鉴权代理监听 127.0.0.1:" + started.getPort()
+                    + " → 上游 127.0.0.1:" + upstreamPort);
+            return started.getPort();
+        } catch (Throwable t) {
+            log("鉴权代理启动失败，本次按无认证启动: " + t);
+            return upstreamPort;
+        }
+    }
+
+    private static void stopProxy() {
+        ApiKeyProxy current = proxy;
+        if (current == null) {
+            return;
+        }
+        proxy = null;
+        try {
+            current.stop();
+            log("鉴权代理已停止");
+        } catch (Throwable t) {
+            log("鉴权代理停止异常: " + t);
+        }
+    }
+
+    private static boolean isApiKeyEnabled() {
+        return prefs().getBoolean(PREF_API_KEY_ENABLED, false);
+    }
+
+    private static String getApiKey() {
+        String key = prefs().getString(PREF_API_KEY, "");
+        return key == null ? "" : key.trim();
+    }
+
+    private static android.content.SharedPreferences prefs() {
+        return ctx.getSharedPreferences(MainActivity.PREF, Context.MODE_PRIVATE);
     }
 
     /** 兼容旧签名。 */
@@ -97,6 +170,8 @@ public final class TunnelManager {
 
     /** Token 具名隧道。 */
     public static void startToken(String token) {
+        stopProxy();
+        lastUpstreamPort = 0;
         log("========== 启动 Token 隧道 ==========");
         doStart("tunnel --no-autoupdate run --token " + token.trim());
     }
@@ -138,6 +213,7 @@ public final class TunnelManager {
 
     public static void stop() {
         desiredRunning = false; // 关键：告诉看门狗不要重启
+        stopProxy();
         if (!running) {
             try {
                 CloudflaredNative.stop();
@@ -209,7 +285,27 @@ public final class TunnelManager {
         log("看门狗：引擎意外退出，正在自动重启（第 " + restartCount + " 次）");
         running = true;
         tunnelUrl = "";
-        launchEngine(lastArgs);
+        launchEngine(rebuildArgsForRestart());
+    }
+
+    /**
+     * 重建看门狗重启用的参数。
+     * 代理端口是每次启动随机分配的，重启时必须重新绑定，否则隧道会指向已关闭的端口。
+     */
+    private static String rebuildArgsForRestart() {
+        if (!isApiKeyEnabled() || !lastArgs.contains("--url http://127.0.0.1:")) {
+            return lastArgs;
+        }
+        int upstream = lastUpstreamPort;
+        if (upstream <= 0) {
+            return lastArgs;
+        }
+        stopProxy();
+        int target = startProxyIfEnabled(upstream);
+        // 正则匹配旧端口，把 URL 换成新分配的代理端口
+        return lastArgs.replaceFirst(
+                "--url http://127\\.0\\.0\\.1:\\d+",
+                "--url http://127.0.0.1:" + target);
     }
 
     /** 读取引擎追加写入的日志，抓地址。 */

@@ -341,6 +341,93 @@
                     app:layout_constraintTop_toBottomOf="@id/ivKey"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent" />
+
+                <!-- API Key 认证：仅对 HTTP 快速隧道生效 -->
+                <ImageView
+                    android:id="@+id/ivApiKey"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="14dp"
+                    android:src="@drawable/ic_key"
+                    android:contentDescription="API Key 认证"
+                    app:layout_constraintTop_toBottomOf="@id/tvRootInfo"
+                    app:layout_goneMarginTop="14dp"
+                    app:layout_constraintStart_toStartOf="parent" />
+
+                <TextView
+                    android:id="@+id/tvApiKeyLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="API Key 认证"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    app:layout_constraintTop_toTopOf="@id/ivApiKey"
+                    app:layout_constraintBottom_toBottomOf="@id/ivApiKey"
+                    app:layout_constraintStart_toEndOf="@id/ivApiKey"
+                    app:layout_constraintEnd_toStartOf="@id/cbApiKey" />
+
+                <Switch
+                    android:id="@+id/cbApiKey"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:minHeight="48dp"
+                    app:layout_constraintTop_toTopOf="@id/ivApiKey"
+                    app:layout_constraintBottom_toBottomOf="@id/ivApiKey"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/apiKeyPanel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:layout_constraintTop_toBottomOf="@id/ivApiKey"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <EditText
+                        android:id="@+id/etApiKey"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp"
+                        android:inputType="text"
+                        android:hint="客户端需携带的密钥"
+                        android:singleLine="true"
+                        android:textSize="14sp"
+                        android:textColor="@color/text_primary"
+                        android:background="@drawable/bg_input"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/btnGenApiKey" />
+
+                    <TextView
+                        android:id="@+id/btnGenApiKey"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="随机"
+                        android:textSize="14sp"
+                        android:textColor="@color/text_primary"
+                        android:background="@drawable/bg_btn_outline"
+                        app:layout_constraintTop_toTopOf="@id/etApiKey"
+                        app:layout_constraintEnd_toEndOf="parent" />
+
+                    <TextView
+                        android:id="@+id/tvApiKeyInfo"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary"
+                        app:layout_constraintTop_toBottomOf="@id/etApiKey"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <!-- ============ 操作区：紧跟表单下方 24dp，消除中部空洞 ============ -->

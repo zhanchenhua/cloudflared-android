@@ -44,6 +44,11 @@ public class MainActivity extends Activity {
     private RadioGroup radioMode;
     private Switch cbRootMode;
     private TextView tvRootInfo;
+    private Switch cbApiKey;
+    private EditText etApiKey;
+    private View apiKeyPanel;
+    private TextView tvApiKeyInfo;
+    private TextView btnGenApiKey;
     private View quickPanel;
     private View tokenPanel;
     private View btnStartWrap;
@@ -81,6 +86,11 @@ public class MainActivity extends Activity {
         radioMode = findViewById(R.id.radioMode);
         cbRootMode = findViewById(R.id.cbRootMode);
         tvRootInfo = findViewById(R.id.tvRootInfo);
+        cbApiKey = findViewById(R.id.cbApiKey);
+        etApiKey = findViewById(R.id.etApiKey);
+        apiKeyPanel = findViewById(R.id.apiKeyPanel);
+        tvApiKeyInfo = findViewById(R.id.tvApiKeyInfo);
+        btnGenApiKey = findViewById(R.id.btnGenApiKey);
         quickPanel = findViewById(R.id.quickPanel);
         tokenPanel = findViewById(R.id.tokenPanel);
         btnStartWrap = findViewById(R.id.btnStartWrap);
@@ -108,7 +118,43 @@ public class MainActivity extends Activity {
             boolean tokenMode = checkedId == R.id.rbToken;
             tokenPanel.setVisibility(tokenMode ? View.VISIBLE : View.GONE);
             quickPanel.setVisibility(tokenMode ? View.GONE : View.VISIBLE);
+            // Token 隧道走 Cloudflare 侧的 Access，App 内代理不参与，直接隐藏入口。
+            findViewById(R.id.ivApiKey).setVisibility(tokenMode ? View.GONE : View.VISIBLE);
+            findViewById(R.id.tvApiKeyLabel).setVisibility(tokenMode ? View.GONE : View.VISIBLE);
+            cbApiKey.setVisibility(tokenMode ? View.GONE : View.VISIBLE);
+            if (tokenMode) {
+                apiKeyPanel.setVisibility(View.GONE);
+            } else {
+                applyApiKeyUi(cbApiKey.isChecked());
+            }
         });
+
+        cbApiKey.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            applyApiKeyUi(isChecked);
+            getSharedPreferences(PREF, MODE_PRIVATE).edit()
+                    .putBoolean(TunnelManager.PREF_API_KEY_ENABLED, isChecked).apply();
+            if (isChecked && etApiKey.getText().toString().trim().isEmpty()) {
+                etApiKey.setText(generateApiKey());
+            }
+        });
+
+        etApiKey.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                getSharedPreferences(PREF, MODE_PRIVATE).edit()
+                        .putString(TunnelManager.PREF_API_KEY, s.toString().trim()).apply();
+            }
+        });
+
+        btnGenApiKey.setOnClickListener(v -> etApiKey.setText(generateApiKey()));
 
         // Root 开关：仅切换配置与状态提示，不再生成任何独立按钮
         cbRootMode.setOnCheckedChangeListener((CompoundButton buttonView, boolean isChecked) -> {
@@ -320,6 +366,29 @@ public class MainActivity extends Activity {
         }, "root-detect").start();
     }
 
+    /** 认证面板随开关显隐，并提示什么协议下会生效。 */
+    private void applyApiKeyUi(boolean enabled) {
+        apiKeyPanel.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        if (!enabled) {
+            return;
+        }
+        String protocol = spinnerProtocol.getSelectedItem() == null
+                ? "http" : spinnerProtocol.getSelectedItem().toString().toLowerCase();
+        tvApiKeyInfo.setText("客户端需在请求头带上 X-API-Key 或 Authorization: Bearer。"
+                + ("tcp".equals(protocol) ? "当前为 TCP 协议，认证不会生效。" : ""));
+    }
+
+    /** 生成 32 位十六进制密钥，避开易混淆字符的问题不涉及十六进制。 */
+    private String generateApiKey() {
+        byte[] raw = new byte[16];
+        new java.security.SecureRandom().nextBytes(raw);
+        StringBuilder sb = new StringBuilder(32);
+        for (byte b : raw) {
+            sb.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        }
+        return sb.toString();
+    }
+
     private void applyRootModeUi(boolean rootMode) {
         etPort.setEnabled(!rootMode);
         spinnerProtocol.setEnabled(!rootMode);
@@ -387,6 +456,9 @@ public class MainActivity extends Activity {
 
         // Root 模式：把 ADB 开启逻辑合并进主按钮
         if (cbRootMode.isChecked()) {
+            if (cbApiKey.isChecked()) {
+                TunnelManager.log("Root 模式走 TCP 隧道，API Key 认证不参与");
+            }
             startRootTunnel();
             return;
         }
@@ -402,6 +474,18 @@ public class MainActivity extends Activity {
         if (port < 1 || port > 65535) {
             Toast.makeText(this, "端口范围应为 1-65535", Toast.LENGTH_SHORT).show();
             return;
+        }
+        if (cbApiKey.isChecked()) {
+            String apiKey = etApiKey.getText().toString().trim();
+            if (apiKey.isEmpty()) {
+                Toast.makeText(this, "请填写或生成 API Key", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if ("tcp".equals(spinnerProtocol.getSelectedItem().toString().toLowerCase())) {
+                Toast.makeText(this, "TCP 模式不支持 API Key 认证，请改用 HTTP",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
         }
         String protocol = spinnerProtocol.getSelectedItem().toString().toLowerCase();
         ed.putString("mode", "quick")
@@ -599,6 +683,10 @@ public class MainActivity extends Activity {
 
     private void loadConfig() {
         SharedPreferences p = getSharedPreferences(PREF, MODE_PRIVATE);
+        boolean apiKeyEnabled = p.getBoolean(TunnelManager.PREF_API_KEY_ENABLED, false);
+        cbApiKey.setChecked(apiKeyEnabled);
+        etApiKey.setText(p.getString(TunnelManager.PREF_API_KEY, ""));
+        applyApiKeyUi(apiKeyEnabled);
         String mode = p.getString("mode", "quick");
         if ("token".equals(mode)) {
             radioMode.check(R.id.rbToken);

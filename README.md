@@ -205,3 +205,38 @@ cloudflared 上游项目版权归 Cloudflare 所有，遵循其自身许可证�
 如果本项目帮助到了你，可以请我喝一杯咖啡 ☕
 
 ![赞赏码](https://gitee.com/ftop/cloudflared-android/raw/master/sponsor-qr.jpg)
+
+---
+
+## API Key 认证（Quick Tunnel）
+
+Quick Tunnel 的边缘节点不提供密钥认证：`trycloudflare.com` 域名领不到 API Key，`--allowed-mail` 只支持交互式浏览器，Access 服务令牌只作用于自有域名。要让暴露出去的服务具备入口认证，App 在隧道和上游之间插入一层本地鉴权代理。
+
+```
+客户端 --X-API-Key--> Cloudflare --隧道--> 127.0.0.1:<随机端口> 鉴权代理
+                                                    |  校验通过
+                                                    v
+                                            127.0.0.1:<本地端口> 你的服务
+```
+
+用法：
+
+1. 主界面选「快速隧道」，打开「API Key 认证」开关。
+2. 点「随机」生成 32 位十六进制密钥，或自己填一个。
+3. 启动隧道。客户端请求时带任一请求头：
+
+   ```bash
+   curl -H "X-API-Key: <你的密钥>" https://xxx.trycloudflare.com/v1
+   curl -H "Authorization: Bearer <你的密钥>" https://xxx.trycloudflare.com/v1
+   ```
+
+限制与行为：
+
+- 只有 HTTP 协议的快速隧道支持。TCP 隧道（含 Root 模式的 ADB 5555）没有请求头可校验，开关在该模式下不生效，界面会提示。
+- 未携带或密钥错误返回 `401`，同一来源连续失败 20 次后返回 `429` 并封禁 60 秒。
+- `WebSocket` 升级请求返回 `501`，不透传。
+- 鉴权头不会被转发给上游服务，避免密钥泄漏到你自己的后端。
+- 代理只监听 `127.0.0.1`，只能经隧道访问，局域网内无法直连绕过。
+- 代理端口每次启动随机分配，隧道实际指向代理端口；日志里会打印两个端口。
+
+Token 隧道请在 Cloudflare Zero Trust 侧用 Access 应用加 Service Auth 策略完成认证，不要把密钥配在这里。
