@@ -1,0 +1,74 @@
+name: Android Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: 下载 cloudflared 引擎（Gitee Release 预编译 .so）
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
+          curl -fL --retry 3 -o app/src/main/jniLibs/arm64-v8a/libcloudflared.so \
+            https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-arm64-v8a.so
+          curl -fL --retry 3 -o app/src/main/jniLibs/armeabi-v7a/libcloudflared.so \
+            https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/libcloudflared-armeabi-v7a.so
+          chmod +x app/src/main/jniLibs/*/libcloudflared.so
+          file app/src/main/jniLibs/*/libcloudflared.so
+          ls -la app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+          validate-wrappers: false
+
+      - name: 还原签名 keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          gradle :app:assembleRelease --console=plain \
+            -PRELEASE_KEYSTORE="$GITHUB_WORKSPACE/release.keystore" \
+            -PRELEASE_STORE_PASSWORD="$KEYSTORE_PASSWORD" \
+            -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
+            -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD"
+
+      - name: 读取版本号
+        id: version
+        run: |
+          VERSION=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"([^"]*)".*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 重命名产物
+        run: cp app/build/outputs/apk/release/app-release.apk "cloudflared-${{ steps.version.outputs.version }}-release.apk"
+
+      - name: 创建 Release 并上传 APK
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: v${{ steps.version.outputs.version }}
+          files: cloudflared-${{ steps.version.outputs.version }}-release.apk

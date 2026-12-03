@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cloudflare Tunnel</string>
+    <string name="protocols">http,tcp</string>
+    <!-- Root 模式复制时附带的第一条命令：从码云 Release 秒下 cloudflared（Linux amd64）。
+         替换成你自己的直链即可；留空则提示词里只写通用下载说明。 -->
+    <string name="tool_download_cmd">curl -fL -o /usr/local/bin/cloudflared "https://gitee.com/ftop/cloudflared-android/releases/download/v2.6.4/cloudflared-linux-amd64" &amp;&amp; chmod +x /usr/local/bin/cloudflared</string>
+</resources>
