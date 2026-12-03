@@ -1,6 +1,7 @@
 name: Build Check
 
-# 只在提交和 PR 上做编译验证，不创建 Release、不上传 APK 产物。
+# 只在提交和 PR 上做编译验证，并上传可直接安装的调试 APK。
+# 不创建 Release、不打 tag、不发布正式签名包。
 on:
   push:
     branches:
@@ -46,7 +47,7 @@ jobs:
           gradle-version: '8.13'
           validate-wrappers: false
 
-      - name: 编译 Debug APK（仅验证可构建，不使用签名密钥）
+      - name: 编译 Debug APK（调试签名，可直接安装验证）
         run: gradle :app:assembleDebug --console=plain
 
       - name: 校验产物存在
@@ -55,3 +56,18 @@ jobs:
           test -f "$APK" || { echo "::error::未生成 $APK"; exit 1; }
           ls -l "$APK"
           echo "构建产物大小: $(stat -c%s "$APK") 字节"
+
+      - name: 重命名产物（带提交号，便于区分）
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             "cloudflared-${SHORT_SHA}-debug.apk"
+          ls -l cloudflared-*-debug.apk
+
+      - name: 上传 APK 作为运行产物
+        uses: actions/upload-artifact@v5
+        with:
+          name: cloudflared-debug-${{ github.ref_name }}
+          path: cloudflared-*-debug.apk
+          retention-days: 30
+          if-no-files-found: error
